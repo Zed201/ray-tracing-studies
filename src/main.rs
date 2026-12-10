@@ -15,18 +15,20 @@ use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use vec::*;
 
 fn main() {
-    let world = HittableList::new();
-    let asp: f64 = 16.0 / 9.0;
-    let mut c = camera::Camera::new(asp, 300);
-    c.lookfrom = Vec3::new(VecTypes::Coordinates, 5.0, 2.0, 3.0);
-    c.lookat = Vec3::new(VecTypes::Coordinates, 0.0, 0.0, 0.0);
-    c.vup = Vec3::new(VecTypes::Coordinates, 0.0, 1.0, 0.0);
-    c.vfov = 60.0;
-    let i: RgbImage = c.render(&world);
-
-    if let Err(e) = i.save("image.png") {
-        println!("ERro ao salvar image {:?}", e);
-    }
+    _gif_part_1();
+    // let world = HittableList::new();
+    // let asp: f64 = 16.0 / 9.0;
+    // let mut c = camera::Camera::new(asp, 300);
+    // c.lookfrom = Vec3::new(VecTypes::Coordinates, 5.0, 2.0, 3.0);
+    // c.lookat = Vec3::new(VecTypes::Coordinates, 0.0, 0.0, 0.0);
+    // c.vup = Vec3::new(VecTypes::Coordinates, 0.0, 1.0, 0.0);
+    // c.vfov = 60.0;
+    // let i: RgbImage = c.render(&world);
+    //
+    //
+    // if let Err(e) = i.save("image.png") {
+    //     println!("ERro ao salvar image {:?}", e);
+    // }
 }
 
 fn _rgb_rgba(i: &RgbImage) -> RgbaImage {
