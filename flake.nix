@@ -33,9 +33,9 @@
               just
 
               # Opcionais úteis (descomente se precisar):
-              # clippy
-              # rustfmt
-              # rust-analyzer
+              clippy
+              rustfmt
+              rust-analyzer
             ];
           };
         });
