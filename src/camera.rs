@@ -8,26 +8,26 @@ use crate::{
     vec::{Vec3, VecTypes},
 };
 
-// responsible for costruct and dispatch rays into world
-// and use the result to build the image
+// Ponto inicial de origem dos raios, para calcular os pixels
 #[derive(Default)]
 pub struct Camera {
-    pub aspect_ratio: f64,
-    pub image_wid: u32,
-    pub samples_per_pixel: u8,
+    pub aspect_ratio: f64, // geralmente 16:9
+    pub image_wid: u32, // largura da imagem, com o ratio, consigo descobri a altura
+    pub samples_per_pixel: u8, // quantiadade de raios que sao disparados por cada pixels
+                              //
 
-    pub vfov: f64,
-    pub lookfrom: Vec3, // point camera is looking from
-    pub lookat: Vec3,   // point camera is looking at
-    pub vup: Vec3,      // Camera-relative up direction
+    pub vfov: f64, // Campo de visao, tem valores variando de 0 a 180
+    pub lookfrom: Vec3, // Onde a camera esta
+    pub lookat: Vec3,   // para onde a camera esta apontando, usado como centro de onde os raios vao
+    pub vup: Vec3,      // vetor representando para a onde esta o cima da camera
 
     image_hei: u32,
-    center: Vec3,
+    //center: Vec3, // estava com valor sempre igual ao lookfrom, entao troquei
     pixel00_loc: Vec3,
-    delta_x: Vec3,
-    delta_y: Vec3,
+    delta_x: Vec3, // delta x entre cada raio de luz/pixel
+    delta_y: Vec3, //delta y entre cada raio de luz/pixel
     pixel_samples_scale: f64,
-    max_deep_ray: u8,
+    max_deep_ray: u8, // quanto um raio vai ser profundo
 
     // Camera frame relative basis
     u: Vec3, // camera rigth
@@ -36,30 +36,34 @@ pub struct Camera {
 }
 
 impl Camera {
-    // based in the objects get the color of pixel pointed from the ray
+    // baseado na cor que e extraido dos objetos "bativeis" retorna uma cor para o pixel
     fn ray_color(r: &Ray, world: &HittableList, deep: u8) -> Color {
-        if deep == 0 {
+        if deep == 0 { // caso base da questao de recursao 
             return Color::default();
         }
+    
         let mut h = HitRecord::default();
+        // TODO: Optmizar o Hit
         if world.hit(r, INF, 0.001, &mut h) {
-            // refelction based on material
+            // reflexao baseada no material
             let mut reflected_r = Ray::default();
             let mut attenuation = Color::default();
-            // hitted, the function of material is for check is the refelction will happen
-            // and what color is attenuation be
+            // atingiu, a funcao do material vai indicar qual atenuacao vai ser aplicada na cor.
+            // TODO: Talvez refazer esse reflect para ele nao precisar receber o &h
             if h.mat.reflect(r, &mut reflected_r, &h, &mut attenuation) {
                 return attenuation * Self::ray_color(&reflected_r, world, deep - 1);
             }
             return Color::default();
         }
-        // background
+        // Se nao tivermos nenhum raio atingindo um objeto quer dizer que ele simplesmente recebe a cor do fundo
         let unit = r.direction.unit_vec();
         let a = 0.5 * (unit[1] + 1.0);
+        // serve para fazer meio que um degrade do ceu
         Color::new(1.0, 1.0, 1.0).mul(1.0 - a) + Color::new(0.5, 0.7, 1.0).mul(a)
+
     }
 
-    // will get a rondom ray from camera to arround the i, j pixel
+    // vai criar um raio aleatorio partindo do ponto da camera para o pixel (i,j) indicado, usando com base os deltas
     fn get_ray(&self, i: u32, j: u32, random_near: bool) -> Ray {
         let offset = if random_near {
             sample_square() // get a random vec offset
@@ -69,14 +73,14 @@ impl Camera {
         };
         // get a offset vector in a square with diagonal size of 1.0
 
-        // get a random pixel arround the (i, j_)
+        // get a random pixel arround the (i, j)
         let pixel_sample = self.pixel00_loc
             + self.delta_x.mul(i as f64 + offset[0])
             + self.delta_y.mul(j as f64 + offset[1]);
 
         // same used, get a ray from camera to the pixel
-        let ray_dir = pixel_sample - self.center;
-        Ray::new(self.center, ray_dir)
+        let ray_dir = pixel_sample - self.lookfrom;
+        Ray::new(self.lookfrom, ray_dir)
     }
 
     pub fn render(&mut self, world: &HittableList) -> RgbImage {
@@ -107,7 +111,6 @@ impl Camera {
     fn inititalize(&mut self) {
         self.image_hei = (self.image_wid as f64 / self.aspect_ratio) as u32;
 
-        self.center = self.lookfrom;
         let focal_len = (self.lookfrom - self.lookat).vec_length();
         // vfov calc
         let theta = utils::degrees_to_radians(self.vfov);
@@ -128,7 +131,7 @@ impl Camera {
         self.delta_y = view_y.div(self.image_hei as f64);
 
         let view_upper_left =
-            self.center - self.w.mul(focal_len) - view_x.div(2.0) - view_y.div(2.0);
+            self.lookfrom - self.w.mul(focal_len) - view_x.div(2.0) - view_y.div(2.0);
 
         self.pixel00_loc = view_upper_left + (self.delta_y + self.delta_x).mul(0.5);
     }

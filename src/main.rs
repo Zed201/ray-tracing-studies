@@ -24,6 +24,14 @@ fn main() {
         m_g.clone_box(),
     );
     world.add(g.boxed());
+    let m = Dieletric::new(1.5);
+    let s = Sphere::new(
+        Vec3::new(VecTypes::Coordinates, 0.0, 0.0, 0.0),
+        1.0,
+        m.clone_box(),
+    );
+    world.add(s.boxed());
+
 
     let asp: f64 = 16.0 / 9.0;
     let mut c = camera::Camera::new(asp, 1200);
