@@ -5,7 +5,7 @@ mod ray;
 mod utils;
 mod vec;
 
-use std::{f64::consts::PI, fs::File};
+use std::{f64::consts::PI, fs::File, path::Path};
 
 use color::Color;
 use image::{Delay, Frame, ImageBuffer, RgbImage, Rgba, RgbaImage, codecs::gif::GifEncoder};
@@ -15,20 +15,25 @@ use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use vec::*;
 
 fn main() {
-    _gif_part_1();
-    // let world = HittableList::new();
-    // let asp: f64 = 16.0 / 9.0;
-    // let mut c = camera::Camera::new(asp, 300);
-    // c.lookfrom = Vec3::new(VecTypes::Coordinates, 5.0, 2.0, 3.0);
-    // c.lookat = Vec3::new(VecTypes::Coordinates, 0.0, 0.0, 0.0);
-    // c.vup = Vec3::new(VecTypes::Coordinates, 0.0, 1.0, 0.0);
-    // c.vfov = 60.0;
-    // let i: RgbImage = c.render(&world);
-    //
-    //
-    // if let Err(e) = i.save("image.png") {
-    //     println!("ERro ao salvar image {:?}", e);
-    // }
+    let mut world = HittableList::new();
+    // let pp = p as f64 / 100.0;
+    let m_g = Lambertian::new(Color::new(1.0, 0.3, 0.5));
+    let g = Sphere::new(
+        Vec3::new(VecTypes::Coordinates, 0.0, -103.0, 0.0),
+        100.0,
+        m_g.clone_box(),
+    );
+    world.add(g.boxed());
+
+    let asp: f64 = 16.0 / 9.0;
+    let mut c = camera::Camera::new(asp, 1200);
+    c.lookfrom = Vec3::new(VecTypes::Coordinates, 5.0, 2.0, 3.0);
+    c.lookat = Vec3::new(VecTypes::Coordinates, 0.0, 0.0, 0.0);
+    c.vup = Vec3::new(VecTypes::Coordinates, 0.0, 1.0, 0.0);
+    c.vfov = 60.0;
+    let i: RgbImage = c.render(&world);
+    let a = _rgb_rgba(&i);
+    let r = a.save(Path::new("a.png"));
 }
 
 fn _rgb_rgba(i: &RgbImage) -> RgbaImage {
