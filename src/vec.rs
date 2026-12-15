@@ -22,6 +22,24 @@ impl Vec3 {
         Vec3 { typ, x, y, z }
     }
 
+    pub fn new_cord(x: impl Into<f64>, y: impl Into<f64>, z: impl Into<f64>) -> Self {
+        Vec3 {
+            typ: VecTypes::Coordinates,
+            x: x.into(),
+            y: y.into(),
+            z: z.into(),
+        }
+    }
+
+    pub fn new_color(x: impl Into<f64>, y: impl Into<f64>, z: impl Into<f64>) -> Self {
+        Vec3 {
+            typ: VecTypes::Color,
+            x: x.into(),
+            y: y.into(),
+            z: z.into(),
+        }
+    }
+
     // retornar x, y, z pelo indice apenas
     pub fn get(&self, i: u8) -> f64 {
         match i {
@@ -215,4 +233,44 @@ impl IndexMut<usize> for Vec3 {
             _ => panic!("Error on index Vec3 componenets"),
         }
     }
+}
+
+impl PartialEq for Vec3 {
+    fn eq(&self, other: &Self) -> bool {
+        if self.typ == other.typ && self.x == other.x && self.y == other.y && self.z == other.z {
+            return true;
+        }
+        false
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*; // Importa Vec3, VecTypes e itens privados do escopo acima
+    mod base_ops {
+        use super::*;
+        #[test]
+        fn cria_coordenada_com_tipos_mistos() {
+            let v = Vec3::new_cord(1.0_f32, 2.5_f64, 3);
+            assert_eq!(v.get(0), 1.0);
+            assert_eq!(v.get(1), 2.5);
+            assert_eq!(v.get(2), 3.0);
+        }
+
+        #[test]
+        fn tamanho_vetor(){
+            let v1 = Vec3::new_cord(1.0_f32, 2.5_f64, 3);
+            assert_eq!(v1.vec_length(), 16.25_f64.sqrt())
+        }
+
+        #[test]
+        fn vetor_unitario(){
+            let v1 = Vec3::new_cord(1.0_f32, 2.5_f64, 3);
+            let l = 16.25_f64.sqrt();
+            assert_eq!(v1.unit_vec(), v1.div(l));
+        }
+    }
+
+
 }
