@@ -4,13 +4,15 @@ mod material;
 mod ray;
 mod utils;
 mod vec;
+mod shapes;
 
 use std::{f64::consts::PI, fs::File, path::Path};
 
 use color::Color;
 use image::{Delay, Frame, ImageBuffer, RgbImage, Rgba, RgbaImage, codecs::gif::GifEncoder};
 use material::{Dieletric, Lambertian, Material, Metal};
-use ray::{HittableList, Sphere};
+use ray::{HittableList};
+use shapes::{Sphere};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use vec::*;
 

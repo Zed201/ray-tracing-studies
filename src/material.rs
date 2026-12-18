@@ -9,10 +9,10 @@ pub trait Material: Sync {
     // or scatter
     fn reflect(
         &self,
-        r_in: &Ray,
-        r_ref: &mut Ray,
-        rec: &HitRecord,
-        attenuation: &mut Color,
+        r_in: &Ray, // raio vindo de fora do material
+        r_ref: &mut Ray, // raio refletido
+        rec: &HitRecord, // marca da "batida"
+        attenuation: &mut Color, // atenuacao apliacada, aplicacao de cor como um vetor
     ) -> bool;
 
     // used for "clone trait" in HitRecord
@@ -39,9 +39,9 @@ impl Material for DefaultMaterial {
     }
 }
 
-// albedo -> latim of whiteness
-// lambertian will be a diffuse Material
-// with it albedo
+// albeto -> latin de branquitude
+// lambertian representa um material difuso com o seu proprio teor
+// de branco
 pub struct Lambertian {
     albedo: Color,
 }
@@ -66,16 +66,14 @@ impl Material for Lambertian {
         rec: &HitRecord,
         attenuation: &mut Color,
     ) -> bool {
-        // let reflect_dir = r_in.direction.reflected_vec(&rec.normal);
-        // *r_ref = Ray::new(rec.point, reflect_dir);
-        // *attenuation = self.albedo;
-        // true
+        // cria um vetor aleatorio baseado no normal, apenas para dar aleatoriedade
         let mut ref_dir = rec.normal + Vec3::random_unit_vec();
-        if ref_dir.near_zero() {
+        if ref_dir.near_zero() { // se for muito proximo do zero ele so dexa o vetor normal
             ref_dir = rec.normal;
         }
-
+        // o raio refletido vai partir do ponto de batida na direcao de referencia
         *r_ref = Ray::new(rec.point, ref_dir);
+        // atenuacao sendo o proprio albeto do material
         *attenuation = self.albedo;
         true
     }
