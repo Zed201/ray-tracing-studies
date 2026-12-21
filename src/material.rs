@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use crate::{
     color::Color,
     ray::{HitRecord, Ray},
@@ -72,7 +74,7 @@ impl Material for Lambertian {
             ref_dir = rec.normal;
         }
         // o raio refletido vai partir do ponto de batida na direcao de referencia
-        *r_ref = Ray::new(rec.point, ref_dir);
+        *r_ref = Ray::new_timed(rec.point, ref_dir,r_in.time);
         // atenuacao sendo o proprio albeto do material
         *attenuation = self.albedo;
         true
@@ -111,7 +113,7 @@ impl Material for Metal {
         let mut reflect_dir = r_in.direction.reflected_vec(&rec.normal);
         // add fuzzy reflection, let the metal matte
         reflect_dir = reflect_dir.unit_vec() + Vec3::random_unit_vec().mul(self.fuzz);
-        *r_ref = Ray::new(rec.point, reflect_dir);
+        *r_ref = Ray::new_timed(rec.point, reflect_dir,r_in.time);
         *attenuation = self.albedo;
         true
     }
@@ -166,7 +168,7 @@ impl Material for Dieletric {
         } else {
             dir_unit.refract(&rec.normal, ri)
         };
-        *r_ref = Ray::new(rec.point, dir_ref);
+        *r_ref = Ray::new_timed(rec.point, dir_ref,r_in.time);
         // a better name would be scattered
         true
     }

@@ -6,7 +6,8 @@ use crate::{
 
 // Precisamos guardar apenas as informacoes de contrucao da esfera
 pub struct Sphere {
-    center: Vec3, // sua coordenada de centro
+    // center: Vec3, // sua coordenada de centro
+    center: Ray, // para guardar as infos de uma esfra em movimento
     radius: f64, // seu raio
     mat: Box<dyn Material + Sync>, // seu material
 }
@@ -14,7 +15,14 @@ pub struct Sphere {
 impl Sphere {
     pub fn new(center: Vec3, radius: f64, mat: Box<dyn Material + Sync>) -> Self {
         Sphere {
-            center,
+            center: Ray::new(center, Vec3::default()),
+            radius: radius.max(0.0),
+            mat,
+        }
+    }
+    pub fn moving_sphere(center1: Vec3, center2: Vec3, radius: f64, mat: Box<dyn Material + Sync>) -> Self {
+        Sphere {
+            center: Ray::new(center1, center2 - center1),
             radius: radius.max(0.0),
             mat,
         }
@@ -41,7 +49,9 @@ impl Hittable for Sphere {
     // temos x = (hy+-\sqrt{h^2-ac})/a
     // TODO: Melhorar essa formula
     fn hit(&self, r: &Ray, r_max: f64, r_min: f64, rec: &mut HitRecord) -> bool {
-        let oc = self.center - r.origin;
+        // adicao de funcoes para animacao
+        let current_center = self.center.at(r.time);
+        let oc = current_center - r.origin;
         let a = r.direction.vec_length().powi(2);
         let h = r.direction.dot(&oc);
         let c = oc.vec_length().powi(2) - self.radius.powi(2);
@@ -67,7 +77,7 @@ impl Hittable for Sphere {
         rec.t = root;
         rec.point = r.at(root);
         // vetor raio com tamanmho normalizado
-        let outward_normal = (rec.point - self.center).div(self.radius);
+        let outward_normal = (rec.point - current_center).div(self.radius);
         rec.set_face_normal(r, outward_normal);
 
         // can't impl copy basic for a trait

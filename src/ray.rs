@@ -9,16 +9,23 @@ pub struct Ray {
     // B a direcao para o raio em si e X o peso, algo como o r do raio em si
     pub origin: vec::Vec3,
     pub direction: vec::Vec3,
+    pub time: f64
 }
 
 impl Ray {
     pub fn new(origin: vec::Vec3, direction: vec::Vec3) -> Self {
-        Ray { origin, direction }
+        Ray { origin, direction, time: 0.0 }
+    }
+
+    pub fn new_timed(origin: vec::Vec3, direction: vec::Vec3, time: f64) -> Self {
+        Ray {origin, direction, time}
     }
 
     pub fn at(&self, t: f64) -> vec::Vec3 {
         self.origin + self.direction.mul(t)
     }
+
+
 }
 
 // objetos bativeis

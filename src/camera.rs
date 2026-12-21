@@ -4,7 +4,7 @@ use rayon::prelude::*;
 use crate::{
     color::Color,
     ray::{HitRecord, Hittable, HittableList, Ray},
-    utils::{self, INF, sample_square},
+    utils::{self, INF, sample_square, randon_f64},
     vec::{Vec3, VecTypes},
 };
 
@@ -80,7 +80,10 @@ impl Camera {
 
         // same used, get a ray from camera to the pixel
         let ray_dir = pixel_sample - self.lookfrom;
-        Ray::new(self.lookfrom, ray_dir)
+        // add timestamped rays
+        let ray_time = randon_f64();
+
+        Ray::new_timed(self.lookfrom, ray_dir, ray_time)
     }
 
     pub fn render(&mut self, world: &HittableList) -> RgbImage {
