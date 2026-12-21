@@ -1,3 +1,4 @@
+// TODO: Remodelar isso para ficar uma implementacao mais dependente de vec3
 use core::fmt;
 use std::{
     fmt::Formatter,

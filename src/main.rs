@@ -17,6 +17,7 @@ use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use vec::*;
 
 fn main() {
+    let nome_image = String::from("a.png");
     let mut world = HittableList::new();
     // let pp = p as f64 / 100.0;
     let m_g = Lambertian::new(Color::new(1.0, 0.3, 0.5));
@@ -42,8 +43,12 @@ fn main() {
     c.vup = Vec3::new(VecTypes::Coordinates, 0.0, 1.0, 0.0);
     c.vfov = 60.0;
     let i: RgbImage = c.render(&world);
-    let a = _rgb_rgba(&i);
-    let r = a.save(Path::new("a.png"));
+    render_rgb(&i, nome_image);
+}
+
+fn render_rgb(r: &RgbImage, s: String) {
+   let a = _rgb_rgba(r);
+   let _ = a.save(Path::new(&s));
 }
 
 fn _rgb_rgba(i: &RgbImage) -> RgbaImage {
