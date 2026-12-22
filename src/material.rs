@@ -7,7 +7,7 @@ use crate::{
     vec::Vec3,
 };
 
-pub trait Material: Sync {
+pub trait Material: Sync + Send{
     // or scatter
     fn reflect(
         &self,

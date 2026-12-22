@@ -1,8 +1,9 @@
 use crate::{
     material::{DefaultMaterial, Material},
     vec::{self, Vec3},
+    utils::{Aabb3} 
 };
-
+use std::sync::Arc;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Ray {
     // Representado pela ideia central de funcao linear de P(x) =  A + Bx. onde A seria a origem
@@ -29,7 +30,7 @@ impl Ray {
 }
 
 // objetos bativeis
-pub trait Hittable: Sync {
+pub trait Hittable: Sync + Send{
     // r: Raio usado de referencia para ver se choca ou nao com o objeto
     // r_max: raio maximo que devemos usar como referencia para ver se choca
     // r_min: raio minimo que devemos usar como referencia para ver se choca
@@ -39,17 +40,24 @@ pub trait Hittable: Sync {
     // Cada formato vai ter um tipo de formula para checar isso
     // Em geral temos um problema de verificar qual o objeto mais proximo
     // TODO: Tem formas melhores de fazer isso, melhorar depois
+    fn bounding_box(&self) -> Aabb3;
 }
 
 pub struct HittableList {
-    objs: Vec<Box<dyn Hittable + Sync>>, // vec de objetos que tem a trait hittable
+    pub objs: Vec<Arc<dyn Hittable>>, // vec de objetos que tem a trait hittable
+    pub bbox: Aabb3,
 }
 
 impl HittableList {
     pub fn new() -> Self {
-        HittableList { objs: Vec::new() }
+        HittableList { objs: Vec::new() , bbox: Aabb3::default()}
     }
-    pub fn add(&mut self, h: Box<dyn Hittable + Sync>) {
+
+    pub fn add<H: Hittable + 'static>(&mut self, h: H) {
+        // cada objeto adicionado ele vai aumentar o bounding_box da lista como um todo
+        // usando arc para evitar erros de memoria
+        let h: Arc<dyn Hittable> = Arc::new(h);
+        self.bbox = Aabb3::from_aabbs(&self.bbox, &h.bounding_box());
         self.objs.push(h);
     }
 }
@@ -72,6 +80,11 @@ impl Hittable for HittableList {
 
         hit_any
     }
+    fn bounding_box(&self) -> Aabb3{
+        self.bbox
+    }
+
+
 }
 
 pub struct HitRecord {
@@ -79,7 +92,7 @@ pub struct HitRecord {
     pub normal: Vec3, // vetor normal da superficie
     pub t: f64, // multiplicador t ou x do raio que ele encontrou
     pub front_face: bool, // dependendo do objeto podemos ter ele sendo algo 2x, na parte da frente e na de tras
-    // material do objeto que foi batido
+                          // material do objeto que foi batido
     pub mat: Box<dyn Material>,
 }
 

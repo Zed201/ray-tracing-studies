@@ -1,7 +1,8 @@
 use crate::{
     material::{Material},
     vec::{Vec3},
-    ray::{Hittable, Ray, HitRecord}
+    ray::{Hittable, Ray, HitRecord},
+    utils::{Aabb3}
 };
 
 // Precisamos guardar apenas as informacoes de contrucao da esfera
@@ -10,27 +11,36 @@ pub struct Sphere {
     center: Ray, // para guardar as infos de uma esfra em movimento
     radius: f64, // seu raio
     mat: Box<dyn Material + Sync>, // seu material
+    bbox: Aabb3
 }
 
 impl Sphere {
     pub fn new(center: Vec3, radius: f64, mat: Box<dyn Material + Sync>) -> Self {
+        let rvec = Vec3::new_cord(radius, radius, radius); // vetor de raio
         Sphere {
             center: Ray::new(center, Vec3::default()),
             radius: radius.max(0.0),
             mat,
+            bbox: Aabb3::from_points(center - rvec, center + rvec),
         }
     }
     pub fn moving_sphere(center1: Vec3, center2: Vec3, radius: f64, mat: Box<dyn Material + Sync>) -> Self {
+        let center = Ray::new(center1, center2 - center1);
+
+        let rvec = Vec3::new_cord(radius, radius, radius); // vetor de raio
+        // Para construir o box da esfera em movimento nos criamos um aabb que comporte todo o
+        // movimento, independente do tempo 
+        let b1 = Aabb3::from_points(center.at(0.0) - rvec, center.at(0.0) + rvec);
+        let b2 = Aabb3::from_points(center.at(1.0) - rvec, center.at(1.0) + rvec);
         Sphere {
-            center: Ray::new(center1, center2 - center1),
+            center: center,
             radius: radius.max(0.0),
             mat,
+            bbox: Aabb3::from_aabbs(&b1, &b2)
         }
     }
 
-    pub fn boxed(self) -> Box<Self> {
-        Box::new(self)
-    }
+
 }
 
 impl Hittable for Sphere {
@@ -83,5 +93,9 @@ impl Hittable for Sphere {
         // can't impl copy basic for a trait
         rec.mat = self.mat.clone_box();
         true
+    }
+    
+    fn bounding_box(&self) -> Aabb3 {
+        self.bbox
     }
 }
