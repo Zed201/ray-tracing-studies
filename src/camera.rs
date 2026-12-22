@@ -37,7 +37,7 @@ pub struct Camera {
 
 impl Camera {
     // baseado na cor que e extraido dos objetos "bativeis" retorna uma cor para o pixel
-    fn ray_color(r: &Ray, world: &HittableList, deep: u8) -> Color {
+    fn ray_color(r: &Ray, world: &dyn Hittable, deep: u8) -> Color {
         if deep == 0 { // caso base da questao de recursao 
             return Color::default();
         }
@@ -86,7 +86,7 @@ impl Camera {
         Ray::new_timed(self.lookfrom, ray_dir, ray_time)
     }
 
-    pub fn render(&mut self, world: &HittableList) -> RgbImage {
+    pub fn render(&mut self, world: &dyn Hittable) -> RgbImage {
         self.inititalize();
         let mut buffer: RgbImage = ImageBuffer::new(self.image_wid, self.image_hei);
         let antialiasing = true;

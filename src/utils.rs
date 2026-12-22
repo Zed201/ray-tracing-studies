@@ -58,7 +58,7 @@ impl Interval {
     pub fn expand(&mut self, delta: f64) {
         let padding = delta/2.0;
         self.min -= padding;
-        self.max -= padding;
+        self.max += padding;
     }
     
     pub fn from_intervals(a: &Interval, b: &Interval) -> Self {
@@ -72,9 +72,9 @@ impl Interval {
 
 impl Default for Interval {
     fn default() -> Self {
-        Interval {
-            min: -INF,
-            max: INF,
+        Interval { // qualquer coisa vai ser menor que ele e qualquer coisa vai ser maior
+            min: INF,
+            max: -INF,
         }
     }
 }
@@ -93,12 +93,13 @@ pub fn sample_square() -> Vec3 {
 // a ideia principal dela e identificar quando um raio passa ou nao por ela
 // usando simplesmente a verificacao matematica do intervalo partindo da origem como funcao linear
 // verificando o intervalo nos 3 eixos simplesmente
-#[derive(Debug, Default, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Default)]
 pub struct Aabb3 {
     pub x_inter: Interval,
     pub y_inter: Interval,
     pub z_inter: Interval,
 }
+
 
 impl Aabb3 {
     pub fn from_inters(x_inter: Interval, y_inter: Interval, z_inter: Interval) -> Self{
@@ -129,7 +130,7 @@ impl Aabb3 {
         let ray_d = &r.direction;
         for axis in 0..3 {
             let inter = &self[axis];
-            let adinv = 1.0/(ray_o[axis]);
+            let adinv = 1.0/(ray_d[axis]);
             // formula de t = (x-Q)/d 
             // o t queremos descobrir se ele e valido quando temos tal intervalo
             let t0 = (inter.min - ray_o[axis]) * adinv;
@@ -141,7 +142,7 @@ impl Aabb3 {
             rt_c.min = rt_c.min.max(t_min);
             rt_c.max = rt_c.max.min(t_max);
             // se isso acontecer os intervalos nao se sobrepoe
-            if ray_t.max <= ray_t.min {
+            if rt_c.max <= rt_c.min {
                 return false;
             }
         }
@@ -168,7 +169,7 @@ impl Index<usize> for Aabb3 {
     }
 }
 
-struct bvh_node {
+pub struct BvhNode {
     bbox: Aabb3,
     left: Arc<dyn Hittable>,
     right: Arc<dyn Hittable>,
@@ -177,20 +178,13 @@ struct bvh_node {
 // estrutura de arvore para organizar os bouding boxes e sabermso exatamente onde foi hitado
 // inves de percorrer uma lista vendo se o raio bate ou nao, usamos uma arvore de decisao para 
 // ir direcionando qual o objeto foi atingindo, usanod a ideia do bounding boxes
-impl bvh_node {
+impl BvhNode {
     // nao usa vec como argumento pois referenciar qualquer parte para construir a arvore de forma
     // recursiva, assim, considerando o start e o end
     pub fn new(objs: &mut [Arc<dyn Hittable>], start: usize, end: usize) -> Self {
         let mut rng = rand::rng();
         // sorteia um eixo para organizar a arvore
         let axis = rng.random_range(0..3);
-
-        // funcao de comparador
-        let comparator: fn(&Arc<dyn Hittable>, &Arc<dyn Hittable>) -> Ordering = match axis {
-            0 => |a, b| a.bounding_box().box_compare(&b.bounding_box(),1),
-            0 => |a, b| a.bounding_box().box_compare(&b.bounding_box(),2),
-            _ => |a, b| a.bounding_box().box_compare(&b.bounding_box(),0),
-        };
 
         let object_span = end - start;
         // construcao da arvore em si, se tiver apenas 1 elemento ambos os ponteiros vao para ele
@@ -202,7 +196,7 @@ impl bvh_node {
         } else {
             // se tiver mais ele ordena eles usando o comparator e repassa de forma recursiva
             // cada metade da lista grande
-            objs[start..end].sort_by(comparator);
+            objs[start..end].sort_by(|a, b| a.bounding_box().box_compare(&b.bounding_box(), axis));
 
             let mid = start + object_span / 2;
             let left: Arc<dyn Hittable> = Arc::new(Self::new(objs, start, mid));
@@ -222,7 +216,7 @@ impl bvh_node {
     
 }
 
-impl Hittable for bvh_node  {
+impl Hittable for BvhNode{
     fn hit(&self, r: &Ray, r_max: f64, r_min: f64, rec: &mut HitRecord) -> bool {
         let h_int = Interval::new(r_min, r_max);
         if !self.bbox.hit(r, &h_int) {
@@ -233,7 +227,7 @@ impl Hittable for bvh_node  {
         let hit_l = self.left.hit(r, r_max, r_min, rec);
         // se bateu na escerda ele vai verificar na direita mas com o maximo de distancia que bateu
         // na esquerda procurando um objeto mais proximo
-        let hit_r = self.right.hit(r, r_max, if hit_l {rec.t} else {r_max}, rec);
+        let hit_r = self.right.hit(r, if hit_l {rec.t} else {r_max}, r_min, rec);
         hit_l || hit_r
     }
     fn bounding_box(&self) -> Aabb3{
